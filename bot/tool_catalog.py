@@ -1,0 +1,531 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class ToolField:
+    name: str
+    prompt: str
+    field_type: str = "str"  # str|int|float|bool|url_list|json
+    optional: bool = False
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    key: str
+    label: str
+    endpoint: str
+    fetch_kind: str
+    is_image_tool: bool
+    fields: tuple[ToolField, ...] = field(default_factory=tuple)
+    defaults: dict | None = None
+
+
+TOOLS: tuple[ToolSpec, ...] = (
+    ToolSpec(
+        key="t2i",
+        label="Text2Img",
+        endpoint="/images/text2img",
+        fetch_kind="images",
+        is_image_tool=True,
+        fields=(ToolField("prompt", "Enter prompt:"),),
+        defaults={"model_id": "flux", "width": 512, "height": 512, "samples": 1},
+    ),
+    ToolSpec(
+        key="i2i",
+        label="Img2Img",
+        endpoint="/images/img2img",
+        fetch_kind="images",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+        ),
+        defaults={"strength": 0.7, "model_id": "flux", "samples": 1},
+    ),
+    ToolSpec(
+        key="inpaint",
+        label="Inpaint",
+        endpoint="/images/inpaint",
+        fetch_kind="images",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+            ToolField("mask_image", "Enter mask image URL:"),
+        ),
+        defaults={"model_id": "flux", "samples": 1},
+    ),
+    ToolSpec(
+        key="ctrl",
+        label="ControlNet",
+        endpoint="/images/controlnet",
+        fetch_kind="images",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter prompt:"),
+            ToolField("control_image", "Enter control image URL:"),
+            ToolField("control_type", "Enter control type (e.g. canny/depth/pose):"),
+        ),
+        defaults={"samples": 1},
+    ),
+    ToolSpec(
+        key="ctrlm",
+        label="ControlNetMulti",
+        endpoint="/images/controlnet_multi",
+        fetch_kind="images",
+        is_image_tool=True,
+        fields=(
+            ToolField(
+                "controlnet_units",
+                "Enter ControlNet units JSON array (required by endpoint):",
+                field_type="json",
+            ),
+            ToolField("prompt", "Enter prompt:"),
+        ),
+        defaults={"samples": 1},
+    ),
+    ToolSpec(
+        key="qwened",
+        label="QwenEdit",
+        endpoint="/image_editing/qwen_edit",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter edit prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="caption",
+        label="Caption",
+        endpoint="/image_editing/caption",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter image URL:"),),
+    ),
+    ToolSpec(
+        key="fashion",
+        label="Fashion",
+        endpoint="/image_editing/fashion",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter person image URL:"),
+            ToolField("garment_image", "Enter garment image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="facegen",
+        label="FaceGen",
+        endpoint="/image_editing/face_gen",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("prompt", "Enter prompt for face generation:"),),
+    ),
+    ToolSpec(
+        key="imgmix",
+        label="ImageMixer",
+        endpoint="/image_editing/image_mixer",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("images", "Enter image URLs separated by comma:", field_type="url_list"),),
+    ),
+    ToolSpec(
+        key="fhead",
+        label="FluxHeadshot",
+        endpoint="/image_editing/flux_headshot",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter source image URL:"),),
+    ),
+    ToolSpec(
+        key="mask",
+        label="MaskCreator",
+        endpoint="/image_editing/mask_creator",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("image", "Enter source image URL:"),),
+    ),
+    ToolSpec(
+        key="objrm",
+        label="ObjectRemover",
+        endpoint="/image_editing/object_remover",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter source image URL:"),
+            ToolField("mask_image", "Enter mask image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="head",
+        label="HeadShot",
+        endpoint="/image_editing/head_shot",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter source image URL:"),),
+    ),
+    ToolSpec(
+        key="einp",
+        label="EditInpaint",
+        endpoint="/image_editing/inpaint",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+            ToolField("mask_image", "Enter mask image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="outp",
+        label="Outpaint",
+        endpoint="/image_editing/outpaint",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(
+            ToolField("prompt", "Enter prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="supres",
+        label="SuperRes",
+        endpoint="/image_editing/super_resolution",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter image URL to upscale:"),),
+        defaults={"scale": 2},
+    ),
+    ToolSpec(
+        key="rm_bg",
+        label="RemoveBG",
+        endpoint="/image_editing/removebg_createmask",
+        fetch_kind="image_editing",
+        is_image_tool=True,
+        fields=(ToolField("image", "Enter image URL:"),),
+    ),
+    ToolSpec(
+        key="vwm",
+        label="WatermarkRm",
+        endpoint="/video/watermark_remover",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(ToolField("video", "Enter video URL:"),),
+    ),
+    ToolSpec(
+        key="t2v",
+        label="Text2Video",
+        endpoint="/video/text2video",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter video prompt:"),),
+    ),
+    ToolSpec(
+        key="i2v",
+        label="Img2Video",
+        endpoint="/video/img2video",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(
+            ToolField("prompt", "Enter motion prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="v2v",
+        label="Video2Video",
+        endpoint="/video/video2video",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(
+            ToolField("prompt", "Enter transformation prompt:"),
+            ToolField("video", "Enter source video URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="t2vu",
+        label="Text2VideoUltra",
+        endpoint="/video/text2video_ultra",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter video prompt:"),),
+    ),
+    ToolSpec(
+        key="i2vu",
+        label="Img2VideoUltra",
+        endpoint="/video/img2video_ultra",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(
+            ToolField("prompt", "Enter motion prompt:"),
+            ToolField("init_image", "Enter source image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="scene",
+        label="SceneMaker",
+        endpoint="/video/scene_maker",
+        fetch_kind="video",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter scene prompt:"),),
+    ),
+    ToolSpec(
+        key="vclone",
+        label="VoiceClone",
+        endpoint="/voice/voice_cloning",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(
+            ToolField("prompt", "Enter text to synthesize:"),
+            ToolField("audio", "Enter sample audio URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="tts",
+        label="Text2Speech",
+        endpoint="/voice/text_to_speech",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter text:"),),
+        defaults={"language": "en", "speed": 1.0},
+    ),
+    ToolSpec(
+        key="stt",
+        label="Speech2Text",
+        endpoint="/voice/speech_to_text",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("audio", "Enter audio URL:"),),
+    ),
+    ToolSpec(
+        key="v2voice",
+        label="Voice2Voice",
+        endpoint="/voice/voice_to_voice",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(
+            ToolField("audio", "Enter source audio URL:"),
+            ToolField("voice_id", "Enter target voice_id:"),
+        ),
+    ),
+    ToolSpec(
+        key="music",
+        label="MusicGen",
+        endpoint="/voice/music_gen",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter music prompt:"),),
+    ),
+    ToolSpec(
+        key="sfx",
+        label="SFX",
+        endpoint="/voice/sfx",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter sound effect prompt:"),),
+    ),
+    ToolSpec(
+        key="vcov",
+        label="VoiceCover",
+        endpoint="/voice/voice_cover",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(
+            ToolField("audio", "Enter song audio URL:"),
+            ToolField("voice_id", "Enter voice_id:"),
+        ),
+    ),
+    ToolSpec(
+        key="dub",
+        label="CreateDubbing",
+        endpoint="/voice/create_dubbing",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(
+            ToolField("video", "Enter video URL:"),
+            ToolField("target_language", "Enter target language code (e.g. en):"),
+        ),
+    ),
+    ToolSpec(
+        key="vocal",
+        label="VocalIsolator",
+        endpoint="/voice/vocal_isolator",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("audio", "Enter audio URL:"),),
+    ),
+    ToolSpec(
+        key="lyrics",
+        label="LyricsGen",
+        endpoint="/voice/lyrics_generator",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter theme/prompt:"),),
+    ),
+    ToolSpec(
+        key="song",
+        label="SongGen",
+        endpoint="/voice/song_generator",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("prompt", "Enter song prompt:"),),
+    ),
+    ToolSpec(
+        key="vlist",
+        label="VoiceList",
+        endpoint="/voice/voice_list",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(),
+    ),
+    ToolSpec(
+        key="vup",
+        label="UploadVoice",
+        endpoint="/voice/upload_voice",
+        fetch_kind="voice",
+        is_image_tool=False,
+        fields=(ToolField("audio", "Enter audio URL to upload:"),),
+    ),
+    ToolSpec(
+        key="fs1",
+        label="SingleFaceSwap",
+        endpoint="/faceswap/single_face_swap",
+        fetch_kind="faceswap",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter base image URL:"),
+            ToolField("target_image", "Enter target image URL:"),
+            ToolField("reference_image", "Enter reference face image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="fsm",
+        label="MultiFaceSwap",
+        endpoint="/faceswap/multi_face_swap",
+        fetch_kind="faceswap",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter base image URL:"),
+            ToolField("target_image", "Enter target image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="fsv",
+        label="SingleVideoSwap",
+        endpoint="/faceswap/single_video_swap",
+        fetch_kind="faceswap",
+        is_image_tool=True,
+        fields=(
+            ToolField("video", "Enter source video URL:"),
+            ToolField("reference_image", "Enter reference face image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="fsvs",
+        label="SpecificVideoSwap",
+        endpoint="/faceswap/specific_video_swap",
+        fetch_kind="faceswap",
+        is_image_tool=True,
+        fields=(
+            ToolField("video", "Enter source video URL:"),
+            ToolField("reference_image", "Enter reference face image URL:"),
+        ),
+    ),
+    ToolSpec(
+        key="3dt",
+        label="Text2_3D",
+        endpoint="/3d/text_to_3d",
+        fetch_kind="3d",
+        is_image_tool=True,
+        fields=(ToolField("prompt", "Enter 3D prompt:"),),
+    ),
+    ToolSpec(
+        key="3di",
+        label="Image2_3D",
+        endpoint="/3d/image_to_3d",
+        fetch_kind="3d",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter source image URL:"),),
+    ),
+    ToolSpec(
+        key="inter",
+        label="Interior",
+        endpoint="/interior/make",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter room image URL:"),
+            ToolField("prompt", "Enter design prompt:"),
+        ),
+    ),
+    ToolSpec(
+        key="ext",
+        label="ExteriorRestore",
+        endpoint="/interior/exterior_restorer",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter exterior image URL:"),),
+    ),
+    ToolSpec(
+        key="floor",
+        label="FloorPlanning",
+        endpoint="/interior/floor_planning",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter input image URL:"),),
+    ),
+    ToolSpec(
+        key="room",
+        label="RoomDecorator",
+        endpoint="/interior/room_decorator",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter room image URL:"),
+            ToolField("prompt", "Enter decor prompt:"),
+        ),
+    ),
+    ToolSpec(
+        key="scn",
+        label="ScenarioChanger",
+        endpoint="/interior/scenario_changer",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(
+            ToolField("init_image", "Enter source image URL:"),
+            ToolField("prompt", "Enter scenario prompt:"),
+        ),
+    ),
+    ToolSpec(
+        key="sketch",
+        label="SketchRender",
+        endpoint="/interior/sketch_rendering",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter sketch image URL:"),),
+    ),
+    ToolSpec(
+        key="iobj",
+        label="InteriorObjRm",
+        endpoint="/interior/object_removal",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(ToolField("init_image", "Enter interior image URL:"),),
+    ),
+    ToolSpec(
+        key="imix",
+        label="InteriorMixer",
+        endpoint="/interior/interior_mixer",
+        fetch_kind="interior",
+        is_image_tool=True,
+        fields=(
+            ToolField("background_image", "Enter background image URL:"),
+            ToolField("object_image", "Enter object image URL:"),
+        ),
+    ),
+)
+
+TOOL_MAP = {tool.key: tool for tool in TOOLS}
